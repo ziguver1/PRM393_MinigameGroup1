@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'services/auth_service.dart';
+import 'utils/app_routes.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/game_screen.dart';
 import 'screens/result_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AuthService.init();
   runApp(const MiniRacingGameApp());
 }
 
@@ -14,20 +18,30 @@ class MiniRacingGameApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // If a session exists, go directly to Home screen, otherwise go to Login screen
+    final initialRoute = AuthService.currentUser != null ? AppRoutes.home : AppRoutes.login;
+
     return MaterialApp(
-      title: 'Mini Racing Game',
+      title: 'Bảy Núi Cow Racing',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.blue,
+        brightness: Brightness.dark,
+        primaryColor: const Color(0xFF4CAF50), // Grass Green
+        scaffoldBackgroundColor: const Color(0xFF131A12), // Deep Grassy Soil
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF4CAF50),
+          secondary: Color(0xFFFFC107), // Sun Gold
+          surface: Color(0xFF261D15), // Earthen Barn Wood
+        ),
         useMaterial3: true,
       ),
-      initialRoute: '/login',
+      initialRoute: initialRoute,
       routes: {
-        '/login': (context) => const LoginScreen(),
-        '/register': (context) => const RegisterScreen(),
-        '/home': (context) => const HomeScreen(),
-        '/game': (context) => const GameScreen(),
-        '/result': (context) => const ResultScreen(),
+        AppRoutes.login: (context) => const LoginScreen(),
+        AppRoutes.register: (context) => const RegisterScreen(),
+        AppRoutes.home: (context) => const HomeScreen(),
+        AppRoutes.game: (context) => const GameScreen(),
+        AppRoutes.result: (context) => const ResultScreen(),
       },
     );
   }
