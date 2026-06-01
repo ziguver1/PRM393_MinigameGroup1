@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/racer_model.dart';
+import '../services/audio_service.dart';
 
-class RacerCard extends StatelessWidget {
+class RacerCard extends StatefulWidget {
   final RacerModel racer;
   final double currentBet;
   final double maxAllowedBet; // Remaining balance + current bet on this racer
@@ -16,9 +17,66 @@ class RacerCard extends StatelessWidget {
   });
 
   @override
+  State<RacerCard> createState() => _RacerCardState();
+}
+
+class _RacerCardState extends State<RacerCard> {
+  late TextEditingController _textController;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(
+      text: widget.currentBet.toStringAsFixed(0),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant RacerCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentBet != widget.currentBet) {
+      final textVal = widget.currentBet.toStringAsFixed(0);
+      if (_textController.text != textVal) {
+        _textController.text = textVal;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _handleTextChange(String text) {
+    if (text.isEmpty) {
+      widget.onBetChanged(0.0);
+      return;
+    }
+    final parsed = double.tryParse(text);
+    if (parsed != null) {
+      if (parsed > widget.maxAllowedBet) {
+        widget.onBetChanged(widget.maxAllowedBet);
+        // Force the text field to display the capped value immediately
+        final textVal = widget.maxAllowedBet.toStringAsFixed(0);
+        _textController.text = textVal;
+        _textController.selection = TextSelection.fromPosition(
+          TextPosition(offset: textVal.length),
+        );
+      } else if (parsed >= 0.0) {
+        widget.onBetChanged(parsed);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final potentialPayout = currentBet * racer.odds;
-    final hasBet = currentBet > 0;
+    final potentialPayout = widget.currentBet * widget.racer.odds;
+    final hasBet = widget.currentBet > 0;
+    
+    // Determine the slider's max value. Avoid division-by-zero or equal limits exceptions in Flutter Slider
+    final double sliderMax = widget.maxAllowedBet > 0.0 ? widget.maxAllowedBet : 1.0;
+    final bool isSliderEnabled = widget.maxAllowedBet > 0.0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -27,12 +85,12 @@ class RacerCard extends StatelessWidget {
         color: const Color(0xFFFDF6EC), // Warm Cream Stable Card
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: hasBet ? racer.color : const Color(0xFF8D6E63), // Glow color or wood border
+          color: hasBet ? widget.racer.color : const Color(0xFF8D6E63), // Color glow or wood border
           width: hasBet ? 3.0 : 2.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: hasBet ? racer.color.withOpacity(0.2) : Colors.black.withOpacity(0.1),
+            color: hasBet ? widget.racer.color.withOpacity(0.2) : Colors.black.withOpacity(0.1),
             blurRadius: 6,
             offset: const Offset(0, 3),
           ),
@@ -46,18 +104,18 @@ class RacerCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: racer.color.withOpacity(0.25),
+                  color: widget.racer.color.withOpacity(0.25),
                   shape: BoxShape.circle,
-                  border: Border.all(color: racer.color, width: 1.5),
+                  border: Border.all(color: widget.racer.color, width: 1.5),
                   boxShadow: [
                     BoxShadow(
-                      color: racer.color.withOpacity(0.1),
+                      color: widget.racer.color.withOpacity(0.1),
                       blurRadius: 4,
                     ),
                   ],
                 ),
                 child: Text(
-                  racer.emoji,
+                  widget.racer.emoji,
                   style: const TextStyle(fontSize: 24),
                 ),
               ),
@@ -67,7 +125,7 @@ class RacerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      racer.name.toUpperCase(),
+                      widget.racer.name.toUpperCase(),
                       style: const TextStyle(
                         color: Color(0xFF3E2F23), // Deep wood brown text
                         fontSize: 14,
@@ -77,7 +135,7 @@ class RacerCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      racer.rating.toUpperCase(),
+                      widget.racer.rating.toUpperCase(),
                       style: const TextStyle(
                         color: Color(0xFF8D6E63), // Secondary wood brown
                         fontSize: 10,
@@ -91,9 +149,9 @@ class RacerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${racer.odds.toStringAsFixed(1)}x',
+                    '${widget.racer.odds.toStringAsFixed(1)}x',
                     style: TextStyle(
-                      color: racer.color == const Color(0xFFECEFF1) ? Colors.blueGrey.shade700 : racer.color,
+                      color: widget.racer.color == const Color(0xFFECEFF1) ? Colors.blueGrey.shade700 : widget.racer.color,
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
                       shadows: const [
@@ -106,7 +164,7 @@ class RacerCard extends StatelessWidget {
                     ),
                   ),
                   const Text(
-                    'PAYOUT',
+                    'NHÂN THƯỞNG',
                     style: TextStyle(
                       color: Color(0xFF8D6E63),
                       fontSize: 8,
@@ -118,41 +176,110 @@ class RacerCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+
+          // 1. Slider Betting Row
+          Row(
+            children: [
+              const Text(
+                'KÉO CƯỢC:',
+                style: TextStyle(
+                  color: Color(0xFF8D6E63),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 4,
+                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                  ),
+                  child: Slider(
+                    value: widget.currentBet.clamp(0.0, sliderMax),
+                    min: 0.0,
+                    max: sliderMax,
+                    activeColor: widget.racer.color == const Color(0xFFECEFF1) ? const Color(0xFF8D6E63) : widget.racer.color,
+                    inactiveColor: const Color(0xFFE6DED7),
+                    onChanged: isSliderEnabled
+                        ? (val) {
+                            widget.onBetChanged(val.roundToDouble());
+                          }
+                        : null,
+                  ),
+                ),
+              ),
+              Text(
+                'TỐI ĐA: \$${widget.maxAllowedBet.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  color: Color(0xFF8D6E63),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           
-          // Bet adjuster row
+          // 2. Direct Input & Quick Action Adjuster row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // +/- buttons and current bet box
+              // Direct Input TextField with +/- controls
               Row(
                 children: [
                   _buildBetAdjustButton(
                     icon: Icons.remove,
-                    onPressed: currentBet > 0
+                    onPressed: widget.currentBet > 0
                         ? () {
-                            final newBet = (currentBet - 10).clamp(0.0, maxAllowedBet);
-                            onBetChanged(newBet);
+                            final newBet = (widget.currentBet - 10).clamp(0.0, widget.maxAllowedBet);
+                            widget.onBetChanged(newBet);
                           }
                         : null,
                   ),
-                  Container(
-                    width: 64,
-                    alignment: Alignment.center,
-                    child: Text(
-                      '\$${currentBet.toStringAsFixed(0)}',
-                      style: TextStyle(
-                        color: hasBet ? const Color(0xFF3E2F23) : Colors.grey.shade500,
-                        fontSize: 16,
+                  const SizedBox(width: 4),
+                  // Direct Input TextField
+                  SizedBox(
+                    width: 76,
+                    height: 34,
+                    child: TextField(
+                      controller: _textController,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF3E2F23),
                         fontWeight: FontWeight.w900,
+                        fontSize: 14,
                       ),
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        prefixText: r'$',
+                        prefixStyle: const TextStyle(
+                          color: Color(0xFF8D6E63),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: Color(0xFF8D6E63), width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide(color: widget.racer.color, width: 2),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.65),
+                      ),
+                      onChanged: _handleTextChange,
                     ),
                   ),
+                  const SizedBox(width: 4),
                   _buildBetAdjustButton(
                     icon: Icons.add,
-                    onPressed: maxAllowedBet >= 10
+                    onPressed: widget.maxAllowedBet >= 10
                         ? () {
-                            final newBet = (currentBet + 10).clamp(0.0, maxAllowedBet);
-                            onBetChanged(newBet);
+                            final newBet = (widget.currentBet + 10).clamp(0.0, widget.maxAllowedBet);
+                            widget.onBetChanged(newBet);
                           }
                         : null,
                   ),
@@ -164,28 +291,28 @@ class RacerCard extends StatelessWidget {
                 children: [
                   _buildPresetButton(
                     text: '+10',
-                    onPressed: maxAllowedBet >= 10
+                    onPressed: widget.maxAllowedBet >= 10
                         ? () {
-                            final newBet = (currentBet + 10).clamp(0.0, maxAllowedBet);
-                            onBetChanged(newBet);
+                            final newBet = (widget.currentBet + 10).clamp(0.0, widget.maxAllowedBet);
+                            widget.onBetChanged(newBet);
                           }
                         : null,
                   ),
                   const SizedBox(width: 4),
                   _buildPresetButton(
                     text: 'MAX',
-                    onPressed: maxAllowedBet > currentBet
+                    onPressed: widget.maxAllowedBet > widget.currentBet
                         ? () {
-                            onBetChanged(maxAllowedBet);
+                            widget.onBetChanged(widget.maxAllowedBet);
                           }
                         : null,
                   ),
                   const SizedBox(width: 4),
                   _buildPresetButton(
                     text: 'CLR',
-                    onPressed: currentBet > 0
+                    onPressed: widget.currentBet > 0
                         ? () {
-                            onBetChanged(0.0);
+                            widget.onBetChanged(0.0);
                           }
                         : null,
                   ),
@@ -200,15 +327,15 @@ class RacerCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: racer.color.withOpacity(0.08),
+                color: widget.racer.color.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: racer.color.withOpacity(0.2), width: 1),
+                border: Border.all(color: widget.racer.color.withOpacity(0.2), width: 1),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'EXPECTED PAYOUT:',
+                    'TIỀN THƯỞNG DỰ KIẾN:',
                     style: TextStyle(
                       color: Color(0xFF8D6E63),
                       fontSize: 10,
@@ -218,7 +345,7 @@ class RacerCard extends StatelessWidget {
                   Text(
                     '\$${potentialPayout.toStringAsFixed(2)}',
                     style: TextStyle(
-                      color: racer.color == const Color(0xFFECEFF1) ? Colors.blueGrey.shade700 : racer.color,
+                      color: widget.racer.color == const Color(0xFFECEFF1) ? Colors.blueGrey.shade700 : widget.racer.color,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
                     ),
@@ -252,9 +379,12 @@ class RacerCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: onPressed,
+          onTap: isEnabled ? () {
+            AudioService().playClick();
+            onPressed();
+          } : null,
           child: SizedBox(
-            width: 36,
+            width: 34,
             height: 32,
             child: Icon(
               icon,
@@ -287,7 +417,10 @@ class RacerCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: onPressed,
+          onTap: isEnabled ? () {
+            AudioService().playClick();
+            onPressed();
+          } : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Text(

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../services/game_service.dart';
-import '../utils/app_routes.dart';
+import '../services/audio_service.dart';
 import '../widgets/racing_track.dart';
 
 class GameScreen extends StatefulWidget {
@@ -30,10 +30,11 @@ class _GameScreenState extends State<GameScreen> {
 
   // States for dramatic race dynamics
   final Map<int, String> racerEffects = {1: '', 2: '', 3: '', 4: '', 5: ''};
-  final Map<int, int> racerEffectTicks = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
-  String _liveCommentary = 'THE RACE HAS BEGUN!';
+  final Map<int, double> racerEffectTicks = {1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0};
+  String _liveCommentary = 'CUỘC ĐUA BẮT ĐẦU!';
   Color _commentaryColor = Colors.amber;
-  int _commentaryCooldown = 0;
+  double _commentaryCooldown = 0.0;
+  DateTime? _lastTickTime;
 
   @override
   void initState() {
@@ -49,7 +50,11 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _startCountdown() {
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    // Play the start countdown SFX (123Go.mp3)
+    AudioService().playCountdown();
+
+    // Use 1375 ms intervals to make the entire sequence (3, 2, 1, GO!) last exactly 5.5 seconds.
+    _countdownTimer = Timer.periodic(const Duration(milliseconds: 1375), (timer) {
       if (mounted) {
         setState(() {
           if (_countdown > 1) {
@@ -68,15 +73,26 @@ class _GameScreenState extends State<GameScreen> {
 
   void _startRace() {
     final random = Random();
+    _lastTickTime = DateTime.now();
     
     // Smooth high-frequency tick rate at 15 milliseconds (~66fps update cycle)
     _raceTimer = Timer.periodic(const Duration(milliseconds: 15), (timer) {
       if (!mounted) return;
 
+      final DateTime now = DateTime.now();
+      final double dt;
+      if (_lastTickTime == null) {
+        dt = 1.0;
+      } else {
+        final int elapsedMs = now.difference(_lastTickTime!).inMilliseconds;
+        dt = (elapsedMs / 15.0).clamp(0.1, 3.0);
+      }
+      _lastTickTime = now;
+
       setState(() {
         _wobbleTick++;
-        if (_commentaryCooldown > 0) {
-          _commentaryCooldown--;
+        if (_commentaryCooldown > 0.0) {
+          _commentaryCooldown = (_commentaryCooldown - dt).clamp(0.0, double.infinity);
         }
         
         bool finished = false;
@@ -95,13 +111,13 @@ class _GameScreenState extends State<GameScreen> {
           double currentPos = racerPositions[racer.id] ?? 0.0;
           if (currentPos < 1.0) {
             // Update effect duration ticks
-            int ticksLeft = racerEffectTicks[racer.id] ?? 0;
+            double ticksLeft = racerEffectTicks[racer.id] ?? 0.0;
             String currentEffect = racerEffects[racer.id] ?? '';
 
-            if (ticksLeft > 0) {
-              ticksLeft--;
+            if (ticksLeft > 0.0) {
+              ticksLeft = (ticksLeft - dt).clamp(0.0, double.infinity);
               racerEffectTicks[racer.id] = ticksLeft;
-              if (ticksLeft == 0) {
+              if (ticksLeft == 0.0) {
                 racerEffects[racer.id] = '';
                 currentEffect = '';
               }
@@ -110,37 +126,42 @@ class _GameScreenState extends State<GameScreen> {
             // Random chance to trigger effects if racer has no active effect
             if (currentEffect.isEmpty) {
               final diceRoll = random.nextDouble();
-              if (diceRoll < 0.0036) { // ~1.2% / 3.33 chance per tick to sprint
+              final double triggerSprintChance = 0.0036 * dt;
+              final double triggerStumbleChance = 0.0030 * dt;
+              
+              if (diceRoll < triggerSprintChance) { // ~1.2% chance per tick to sprint
                 racerEffects[racer.id] = 'sprint';
-                racerEffectTicks[racer.id] = random.nextInt(30) + 40; // 40-69 ticks (~0.6s - 1s)
+                racerEffectTicks[racer.id] = (random.nextInt(30) + 40).toDouble(); // 40-69 ticks (~0.6s - 1s)
                 currentEffect = 'sprint';
+                AudioService().playMoo(); // Play cow mooing sound on sprint
                 
                 // Add sprint commentary
-                if (_commentaryCooldown == 0) {
+                if (_commentaryCooldown == 0.0) {
                   final sprintPhrases = [
-                    '${racer.name} surges forward! 🔥',
-                    'A sudden burst from ${racer.name}! ⚡',
-                    '${racer.name} is sprinting! 🚀',
+                    '${racer.name} bứt phá lao lên! 🔥',
+                    '${racer.name} tăng tốc bất ngờ! ⚡',
+                    '${racer.name} đang phi nước đại! 🚀',
                   ];
                   _liveCommentary = sprintPhrases[random.nextInt(sprintPhrases.length)];
                   _commentaryColor = racer.color;
-                  _commentaryCooldown = 60; // Cooldown of ~0.9 seconds (60 ticks at 15ms)
+                  _commentaryCooldown = 60.0; // Cooldown of ~0.9 seconds (60 ticks at 15ms)
                 }
-              } else if (diceRoll < 0.0066) { // ~1.0% / 3.33 chance to stumble
+              } else if (diceRoll < triggerSprintChance + triggerStumbleChance) { // chance to stumble
                 racerEffects[racer.id] = 'stumble';
-                racerEffectTicks[racer.id] = random.nextInt(20) + 20; // 20-39 ticks (~0.3s - 0.6s)
+                racerEffectTicks[racer.id] = (random.nextInt(20) + 20).toDouble(); // 20-39 ticks (~0.3s - 0.6s)
                 currentEffect = 'stumble';
+                AudioService().playMoo(); // Play cow mooing sound on stumble
 
                 // Add stumble commentary
-                if (_commentaryCooldown == 0) {
+                if (_commentaryCooldown == 0.0) {
                   final stumblePhrases = [
-                    '${racer.name} stumbles on mud! 💦',
-                    '${racer.name} slips slightly!',
-                    'Watch out! ${racer.name} is losing grip!',
+                    '${racer.name} vấp vũng bùn! 💦',
+                    '${racer.name} bị trượt chân nhẹ!',
+                    'Chú ý! ${racer.name} đang loạng choạng!',
                   ];
                   _liveCommentary = stumblePhrases[random.nextInt(stumblePhrases.length)];
                   _commentaryColor = Colors.orangeAccent;
-                  _commentaryCooldown = 50;
+                  _commentaryCooldown = 50.0;
                 }
               }
             }
@@ -161,7 +182,7 @@ class _GameScreenState extends State<GameScreen> {
               increment += 0.0003 + random.nextDouble() * 0.00054;
             }
 
-            currentPos = (currentPos + increment).clamp(0.0, 1.0);
+            currentPos = (currentPos + increment * dt).clamp(0.0, 1.0);
             racerPositions[racer.id] = currentPos;
           }
 
@@ -180,10 +201,10 @@ class _GameScreenState extends State<GameScreen> {
           _raceFinished = true;
           _winnerId = potentialWinner;
           _resolveGame();
-        } else if (_commentaryCooldown == 0) {
+        } else if (_commentaryCooldown == 0.0) {
           // Highlight leader
           final leader = gameService.racers.firstWhere((r) => r.id == potentialWinner);
-          _liveCommentary = '${leader.name} takes the lead! 👑';
+          _liveCommentary = '${leader.name} vươn lên dẫn đầu! 👑';
           _commentaryColor = leader.color;
         }
       });
@@ -198,29 +219,19 @@ class _GameScreenState extends State<GameScreen> {
 
     await Future.delayed(const Duration(milliseconds: 1800));
     if (mounted) {
-      Navigator.pushReplacementNamed(context, AppRoutes.result);
+      Navigator.pop(context, true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final double screenHeight = MediaQuery.of(context).size.height;
+    final double trackHeight = (screenHeight * 0.08).clamp(24.0, 36.0);
+    final double bottomPadding = (screenHeight * 0.08).clamp(20.0, 48.0);
+    final double spacing = (screenHeight * 0.008).clamp(2.0, 4.0);
+
     return Scaffold(
       backgroundColor: const Color(0xFF131A12), // Deep Grassy Soil
-      appBar: AppBar(
-        backgroundColor: Colors.black45, // Semi-transparent overlay for appbar readability
-        elevation: 0,
-        leading: const SizedBox.shrink(), // Remove back button during race
-        title: const Text(
-          'AN GIANG SPEEDWAY',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 2,
-          ),
-        ),
-        centerTitle: true,
-      ),
       body: Stack(
         children: [
           // 1. Full-screen farm background image with fallback
@@ -254,9 +265,26 @@ class _GameScreenState extends State<GameScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Compact Title Header
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4.0),
+                        child: Text(
+                          'ĐƯỜNG ĐUA AN GIANG',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: (screenHeight * 0.05).clamp(13.0, 16.0),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.5,
+                            shadows: const [
+                              Shadow(color: Colors.black, blurRadius: 4, offset: Offset(0, 1)),
+                            ],
+                          ),
+                        ),
+                      ),
                       // Race Status indicator board
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xCC261D15), // Semi-transparent dark brown board
                           borderRadius: BorderRadius.circular(12),
@@ -273,14 +301,16 @@ class _GameScreenState extends State<GameScreen> {
                           child: _buildStatusText(),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: spacing),
+                      _buildSkyLegendPanel(),
+                      SizedBox(height: spacing),
 
                       // Spacer to push the racing lanes to the bottom (dirt road area)
                       const Spacer(),
 
                       // Tracks column positioned over the dirt road
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 72), // Shift upward to avoid overlapping bottom fence
+                        padding: EdgeInsets.only(bottom: bottomPadding),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: gameService.racers.map((racer) {
@@ -289,11 +319,11 @@ class _GameScreenState extends State<GameScreen> {
                             final effect = racerEffects[racer.id] ?? '';
 
                             final isRunning = pos > 0.0 && pos < 1.0;
-                            final speedFactor = effect == 'sprint' ? 2 : 1;
-                            final hop = isRunning
-                                ? ((((_wobbleTick * speedFactor) ~/ 9) + racer.id) % 2 == 0 // Divided by 9 to match 15ms frame rate
-                                    ? 3.0
-                                    : -3.0)
+                            // Smooth sine-wave vertical hopping curve (always hopping up, landing back on track)
+                            final double frequency = effect == 'sprint' ? 0.55 : (effect == 'stumble' ? 0.2 : 0.35);
+                            final double amplitude = effect == 'sprint' ? 6.5 : (effect == 'stumble' ? 3.0 : 5.0);
+                            final double hop = isRunning
+                                ? - (sin((_wobbleTick * frequency) + racer.id * 1.5).abs() * amplitude)
                                 : 0.0;
 
                             return RacingTrack(
@@ -304,6 +334,7 @@ class _GameScreenState extends State<GameScreen> {
                               hopOffset: hop,
                               wobbleTick: _wobbleTick,
                               activeEffect: effect,
+                              trackHeight: trackHeight,
                             );
                           }).toList(),
                         ),
@@ -327,10 +358,99 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  Widget _buildSkyLegendPanel() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x991E2A1E), // Semi-transparent dark slate green to stand out against sky clouds
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x66FFC107), width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: gameService.racers.map((racer) {
+            final hasBet = (gameService.activeBets[racer.id] ?? 0.0) > 0;
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF261D15).withOpacity(0.85), // Earthen Barn Wood
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: hasBet ? const Color(0xFFFFC107) : racer.color.withOpacity(0.5),
+                  width: hasBet ? 1.5 : 1.0,
+                ),
+                boxShadow: hasBet ? [
+                  BoxShadow(
+                    color: const Color(0xFFFFC107).withOpacity(0.3),
+                    blurRadius: 4,
+                    spreadRadius: 0.5,
+                  )
+                ] : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: racer.color.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'L${racer.id}',
+                      style: TextStyle(
+                        color: racer.color,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    racer.emoji,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    racer.name.split(' ').first.toUpperCase(),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: hasBet ? FontWeight.w900 : FontWeight.bold,
+                    ),
+                  ),
+                  if (hasBet) ...[
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.star,
+                      color: Color(0xFFFFC107),
+                      size: 10,
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatusText() {
     if (!_raceStarted) {
       return const Text(
-        'WARMING UP COWS...',
+        'CÁC CHÚ BÒ ĐANG KHỞI ĐỘNG...',
         style: TextStyle(
           color: Colors.amber,
           fontWeight: FontWeight.bold,
@@ -341,7 +461,7 @@ class _GameScreenState extends State<GameScreen> {
     if (_raceFinished) {
       final winner = gameService.racers.firstWhere((r) => r.id == _winnerId);
       return Text(
-        'WINNER: ${winner.name.toUpperCase()} ${winner.emoji}!',
+        'CHIẾN THẮNG: ${winner.name.toUpperCase()} ${winner.emoji}!',
         style: TextStyle(
           color: winner.color,
           fontWeight: FontWeight.bold,
@@ -368,7 +488,7 @@ class _GameScreenState extends State<GameScreen> {
     String countText = '$_countdown';
     if (_countdown == 0) {
       lightColor = Colors.green;
-      countText = 'GO!';
+      countText = 'XUẤT PHÁT!';
     } else if (_countdown == 1) {
       lightColor = Colors.yellow;
     }
@@ -401,20 +521,23 @@ class _GameScreenState extends State<GameScreen> {
             const SizedBox(height: 40),
             // Countdown text
             AnimatedScale(
-              scale: _countdown == 0 ? 1.4 : 1.0,
+              scale: _countdown == 0 ? 1.2 : 1.0,
               duration: const Duration(milliseconds: 300),
-              child: Text(
-                countText,
-                style: TextStyle(
-                  color: lightColor,
-                  fontSize: 100,
-                  fontWeight: FontWeight.w900,
-                  shadows: [
-                    Shadow(
-                      color: lightColor.withOpacity(0.8),
-                      blurRadius: 30,
-                    ),
-                  ],
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  countText,
+                  style: TextStyle(
+                    color: lightColor,
+                    fontSize: 64,
+                    fontWeight: FontWeight.w900,
+                    shadows: [
+                      Shadow(
+                        color: lightColor.withOpacity(0.8),
+                        blurRadius: 30,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -470,7 +593,7 @@ class _GameScreenState extends State<GameScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'RACE FINISHED!',
+                    'CUỘC ĐUA KẾT THÚC!',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -506,7 +629,7 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Loading Payouts...',
+                    'Đang tính toán tiền thưởng...',
                     style: TextStyle(
                       color: Colors.grey.shade400,
                       fontSize: 12,

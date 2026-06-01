@@ -23,7 +23,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (email.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please fill out all fields'),
+          content: Text('Vui lòng điền đầy đủ các thông tin!'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -33,7 +33,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (password != confirmPassword) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Passwords do not match'),
+          content: Text('Mật khẩu xác nhận không khớp!'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -56,7 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Account registered successfully! Please log in.'),
+            content: Text('Đăng ký tài khoản thành công! Vui lòng đăng nhập.'),
             backgroundColor: Colors.green,
           ),
         );
@@ -66,7 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Email is already registered.'),
+            content: Text('Email này đã được đăng ký.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -150,7 +150,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'REGISTER JOCKEY',
+                      'ĐĂNG KÝ NÀI ĐUA',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
@@ -166,7 +166,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const Text(
-                      'START YOUR RACING CAREER',
+                      'BẮT ĐẦU SỰ NGHIỆP ĐUA BÒ',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Color(0xFF8E847C),
@@ -202,7 +202,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             controller: emailController,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
-                              labelText: 'Email Address',
+                              labelText: 'Địa chỉ Email',
                               labelStyle: const TextStyle(color: Color(0xFF8E847C)),
                               prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF8E847C)),
                               enabledBorder: OutlineInputBorder(
@@ -223,7 +223,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             obscureText: true,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              labelText: 'Mật khẩu',
                               labelStyle: const TextStyle(color: Color(0xFF8E847C)),
                               prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF8E847C)),
                               enabledBorder: OutlineInputBorder(
@@ -244,7 +244,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             obscureText: true,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
-                              labelText: 'Confirm Password',
+                              labelText: 'Xác nhận mật khẩu',
                               labelStyle: const TextStyle(color: Color(0xFF8E847C)),
                               prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF8E847C)),
                               enabledBorder: OutlineInputBorder(
@@ -261,7 +261,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 24),
                           GameButton(
-                            text: 'REGISTER JOCKEY',
+                            text: 'ĐĂNG KÝ NGAY',
                             onPressed: register,
                             isLoading: isLoading,
                             baseColor: const Color(0xFFFFC107), // Gold

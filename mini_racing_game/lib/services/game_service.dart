@@ -14,7 +14,7 @@ class GameService {
       emoji: '🐄',
       color: const Color(0xFFECEFF1), // Dairy cow grey-white
       odds: 1.8,
-      rating: 'Favorite (1.8x)',
+      rating: 'Ứng cử viên số 1 (1.8x)',
     ),
     RacerModel(
       id: 2,
@@ -22,7 +22,7 @@ class GameService {
       emoji: '🐂',
       color: const Color(0xFFFFB300), // Golden Ox Amber
       odds: 2.2,
-      rating: 'Contender (2.2x)',
+      rating: 'Đối thủ nặng ký (2.2x)',
     ),
     RacerModel(
       id: 3,
@@ -30,7 +30,7 @@ class GameService {
       emoji: '🐃',
       color: const Color(0xFF78909C), // Water Buffalo Charcoal
       odds: 2.8,
-      rating: 'Mud-Lover (2.8x)',
+      rating: 'Ưa đường bùn lầy (2.8x)',
     ),
     RacerModel(
       id: 4,
@@ -38,7 +38,7 @@ class GameService {
       emoji: '🦬',
       color: const Color(0xFF8D6E63), // Brown Bison
       odds: 3.5,
-      rating: 'Sturdy (3.5x)',
+      rating: 'Bền bỉ dẻo dai (3.5x)',
     ),
     RacerModel(
       id: 5,
@@ -46,7 +46,7 @@ class GameService {
       emoji: '🐮',
       color: const Color(0xFFFF8A80), // Cute Calf Peach
       odds: 4.5,
-      rating: 'Underdog (4.5x)',
+      rating: 'Ngựa ô bất ngờ (4.5x)',
     ),
   ];
 

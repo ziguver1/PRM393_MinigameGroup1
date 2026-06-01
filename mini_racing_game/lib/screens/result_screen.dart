@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/game_service.dart';
-import '../utils/app_routes.dart';
 import '../widgets/game_button.dart';
 
 class ResultScreen extends StatelessWidget {
@@ -64,8 +63,8 @@ class ResultScreen extends StatelessWidget {
                       // Heading / Title Plaque style
                       Text(
                         hasProfit
-                            ? 'FARM CHAMPION 🏆'
-                            : (isUserWinner ? 'RACE COMPLETED 🏁' : 'NO PAYOUT 🌾'),
+                            ? 'VÔ ĐỊCH NÔNG TRẠI 🏆'
+                            : (isUserWinner ? 'CUỘC ĐUA HOÀN THÀNH 🏁' : 'KHÔNG NHẬN THƯỞNG 🌾'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: hasProfit
@@ -86,8 +85,8 @@ class ResultScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         hasProfit
-                            ? 'YOUR COWS SECURED THE HIGHEST PAYOUT!'
-                            : (netChange == 0 ? 'YOU BROKE EVEN IN THIS HEAT!' : 'THE STRAW WENT TO THE OTHER JOCKEYS!'),
+                            ? 'BÒ CỦA BẠN ĐÃ ĐẠT ĐƯỢC TIỀN THƯỞNG CAO NHẤT!'
+                            : (netChange == 0 ? 'BẠN ĐÃ HÒA VỐN TRONG LƯỢT ĐUA NÀY!' : 'TIỀN THƯỞNG ĐÃ THUỘC VỀ NÀI ĐUA KHÁC!'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Color(0xFFC8E6C9), // Light mint green
@@ -126,7 +125,7 @@ class ResultScreen extends StatelessWidget {
                         child: Column(
                           children: [
                             const Text(
-                              '🥇 CHAMPION RACER 🥇',
+                              '🥇 BÒ CHIẾN THẮNG 🥇',
                               style: TextStyle(
                                 color: Color(0xFFFFD54F), // Sunflower Gold
                                 fontSize: 11,
@@ -165,7 +164,7 @@ class ResultScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Payout multiplier: ${winner.odds}x',
+                              'Tỷ lệ nhân thưởng: ${winner.odds}x',
                               style: const TextStyle(
                                 color: Color(0xFFC8E6C9),
                                 fontSize: 11,
@@ -189,7 +188,7 @@ class ResultScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'INCOME NET CHANGE:',
+                              'BIẾN ĐỘNG SỐ DƯ:',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
@@ -220,7 +219,7 @@ class ResultScreen extends StatelessWidget {
 
                       // Betting statistics Chalkboard Table
                       const Text(
-                        'BETTING STATISTICS LEDGER',
+                        'BẢNG KÊ THỐNG KÊ ĐẶT CƯỢC',
                         style: TextStyle(
                           color: Color(0xFFC8E6C9),
                           fontSize: 12,
@@ -266,10 +265,10 @@ class ResultScreen extends StatelessWidget {
                                   color: Color(0xFF2E3F2E),
                                 ),
                                 children: [
-                                  _buildTableHeader('COW RACER'),
-                                  _buildTableHeader('BET'),
-                                  _buildTableHeader('STATUS'),
-                                  _buildTableHeader('PAYOUT'),
+                                  _buildTableHeader('TÊN BÒ'),
+                                  _buildTableHeader('TIỀN CƯỢC'),
+                                  _buildTableHeader('TRẠNG THÁI'),
+                                  _buildTableHeader('THƯỞNG'),
                                 ],
                               ),
                               // Table row for 5 cows
@@ -310,7 +309,7 @@ class ResultScreen extends StatelessWidget {
                                     _buildTableCell(
                                       bet == 0
                                           ? '-'
-                                          : (isWinner ? 'WIN' : 'LOSE'),
+                                          : (isWinner ? 'THẮNG' : 'THUA'),
                                       rowColor,
                                       isBold: bet > 0,
                                     ),
@@ -345,7 +344,7 @@ class ResultScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'BARN COINS BALANCE:',
+                              'SỐ DƯ XU CHUỒNG BÒ:',
                               style: TextStyle(
                                 color: Color(0xFFC8E6C9),
                                 fontSize: 11,
@@ -371,9 +370,9 @@ class ResultScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: GameButton(
-                              text: 'RACE AGAIN',
+                              text: 'ĐUA TIẾP',
                               onPressed: () {
-                                Navigator.pushReplacementNamed(context, AppRoutes.home);
+                                Navigator.pop(context);
                               },
                               baseColor: const Color(0xFF4CAF50), // Green
                             ),
@@ -381,10 +380,10 @@ class ResultScreen extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: GameButton(
-                              text: 'RESET ALL',
+                              text: 'ĐẶT LẠI',
                               onPressed: () {
                                 gameService.clearBets();
-                                Navigator.pushReplacementNamed(context, AppRoutes.home);
+                                Navigator.pop(context);
                               },
                               isSecondary: true,
                             ),

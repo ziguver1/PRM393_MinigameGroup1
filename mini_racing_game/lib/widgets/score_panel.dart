@@ -102,7 +102,7 @@ class ScorePanel extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '👩‍🌾 FARMER',
+                          '👩‍🌾 NÔNG DÂN',
                           style: TextStyle(
                             color: Color(0xFFFFD54F),
                             fontSize: 9,
@@ -130,7 +130,7 @@ class ScorePanel extends StatelessWidget {
                             Icon(Icons.grass_rounded, color: Color(0xFFC8E6C9), size: 12),
                             SizedBox(width: 4),
                             Text(
-                              'BARN COINS',
+                              'XU NÔNG TRẠI',
                               style: TextStyle(
                                 color: Color(0xFFC8E6C9),
                                 fontSize: 10,
@@ -175,7 +175,7 @@ class ScorePanel extends StatelessWidget {
                               Icon(Icons.shopping_bag_rounded, color: Color(0xFFFFE082), size: 12),
                               SizedBox(width: 4),
                               Text(
-                                  'LOCKED BETS',
+                                  'TIỀN ĐANG CƯỢC',
                                 style: TextStyle(
                                   color: Color(0xFFFFE082),
                                   fontSize: 10,

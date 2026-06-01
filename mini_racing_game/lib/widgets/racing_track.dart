@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/racer_model.dart';
 import 'cow_widget.dart';
@@ -9,6 +10,7 @@ class RacingTrack extends StatelessWidget {
   final double hopOffset; // Vertical offset for hopping animation
   final int wobbleTick;
   final String? activeEffect; // Active power-up/debuff state ('sprint', 'stumble')
+  final double trackHeight;
 
   const RacingTrack({
     super.key,
@@ -18,11 +20,13 @@ class RacingTrack extends StatelessWidget {
     required this.hopOffset,
     required this.wobbleTick,
     this.activeEffect,
+    this.trackHeight = 42.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    const trackHeight = 42.0; // Compact track height to fit the dirt road on landscape screen
+    final cowScale = trackHeight * 0.0614;
+    final racerSize = 100.0 * (cowScale / 2.58);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 3), // Spacing between tracks
@@ -30,7 +34,6 @@ class RacingTrack extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final trackWidth = constraints.maxWidth;
-          const racerSize = 84.0; // Larger bounding box size for scaled cows (scale = 2.15)
           const finishLineSize = 24.0;
           final maxTravelDistance = trackWidth - racerSize - finishLineSize - 12;
 
@@ -62,38 +65,55 @@ class RacingTrack extends StatelessWidget {
                 ),
               ),
 
-              // 3. Racer Name Overlay (inside the lane, top-left)
+              // 3. Lane Index & Bet Badge Overlay (inside the lane, top-left)
               Positioned(
                 left: 10,
                 top: 4,
                 child: Row(
                   children: [
-                    Text(
-                      racer.name.toUpperCase(),
-                      style: TextStyle(
-                        color: racer.color,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10, // Small but readable overlay text
-                        shadows: const [
-                          Shadow(color: Colors.black54, blurRadius: 4),
-                        ],
+                    // Small Lane indicator pill with high contrast border and backdrop
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: Colors.black45, // Black background for extreme contrast on ground
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: racer.color, width: 1.2),
+                      ),
+                      child: Text(
+                        'LANE ${racer.id}',
+                        style: TextStyle(
+                          color: racer.color,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 9,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                     if (hasBet) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
-                          color: racer.color,
-                          borderRadius: BorderRadius.circular(3),
+                          color: const Color(0xFFFFC107),
+                          borderRadius: BorderRadius.circular(4),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black26, blurRadius: 2),
+                          ],
                         ),
-                        child: const Text(
-                          'BET',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 7,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.star, color: Colors.black, size: 8),
+                            SizedBox(width: 2),
+                            Text(
+                              'BET',
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontSize: 7,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -128,11 +148,9 @@ class RacingTrack extends StatelessWidget {
               ),
 
               // 6. Racer (Cow Widget)
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 15), // Matched to high 15ms frame rate
-                curve: Curves.linear,
+              Positioned(
                 left: position * maxTravelDistance,
-                top: -21 + hopOffset, // Centers a 84-pixel height box over 42-pixel height track
+                top: ((trackHeight - racerSize) / 2) + hopOffset, // Dynamically centers the scaled cow on the track
                 child: Stack(
                   alignment: Alignment.center,
                   clipBehavior: Clip.none,
@@ -140,7 +158,7 @@ class RacingTrack extends StatelessWidget {
                     // Mud kick trail / glowing speed trail during sprint
                     if (position > 0.05)
                       Positioned(
-                        right: 32,
+                        right: 40,
                         child: Container(
                           height: activeEffect == 'sprint' ? 16 : 8,
                           width: (position * maxTravelDistance).clamp(10.0, 150.0),
@@ -168,18 +186,70 @@ class RacingTrack extends StatelessWidget {
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
                         children: [
-                          // Ground shadow at cow's feet
-                          Positioned(
-                            bottom: 12,
-                            child: Container(
-                              width: 32,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.35),
-                                borderRadius: BorderRadius.circular(2),
+                          // Dynamic ground shadow at cow's feet (shrinks and fades when cow hops high)
+                          (() {
+                            final double shadowWidth = 32.0 + (hopOffset * 1.4);
+                            final double shadowOpacity = (0.38 + (hopOffset * 0.03)).clamp(0.15, 0.45);
+                            return Positioned(
+                              bottom: 12,
+                              child: Container(
+                                width: shadowWidth,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(shadowOpacity),
+                                  borderRadius: BorderRadius.circular(2),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(shadowOpacity * 0.5),
+                                      blurRadius: 1,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ),
+                            );
+                          })(),
+
+                          // Flying Particles (Mud chunks or Fire sparks kicked back from heels)
+                          if (position > 0.0 && position < 1.0)
+                            ...List.generate(4, (i) {
+                              // staggered progressive lifecycle (0.0 to 1.0)
+                              final double progress = ((wobbleTick + i * 8) % 32) / 32.0;
+                              // flies backwards relative to the cow
+                              final double particleX = -20.0 - (progress * 55.0);
+                              // parabolic trajectory (starts at heel level y=66, arcs up, falls back)
+                              final double particleY = 66.0 - (sin(progress * pi) * 16.0) + (progress * 6.0);
+                              // shrinks and fades as it dissolves
+                              final double particleSize = (3.5 * (1.0 - progress)).clamp(0.5, 3.5);
+                              final double opacity = (1.0 - progress).clamp(0.0, 1.0);
+                              
+                              final Color particleColor = activeEffect == 'sprint'
+                                  ? Color.lerp(const Color(0xFFFFEB3B), const Color(0xFFE65100), progress)!
+                                  : const Color(0xFF5D4037); // Mud brown
+                              
+                              return Positioned(
+                                left: 50.0 + particleX, // Offset from the center of the racer bounding box
+                                top: particleY,
+                                child: Opacity(
+                                  opacity: opacity,
+                                  child: Container(
+                                    width: particleSize,
+                                    height: particleSize,
+                                    decoration: BoxDecoration(
+                                      color: particleColor,
+                                      shape: BoxShape.circle,
+                                      boxShadow: activeEffect == 'sprint' ? [
+                                        BoxShadow(
+                                          color: particleColor.withOpacity(0.6),
+                                          blurRadius: 2.0,
+                                          spreadRadius: 0.5,
+                                        ),
+                                      ] : null,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+
                           // Scaled CowWidget
                           CowWidget(
                             racerId: racer.id,
@@ -187,6 +257,7 @@ class RacingTrack extends StatelessWidget {
                             isRunning: position > 0.0 && position < 1.0,
                             wobbleTick: wobbleTick,
                             activeEffect: activeEffect,
+                            scale: cowScale,
                           ),
                         ],
                       ),

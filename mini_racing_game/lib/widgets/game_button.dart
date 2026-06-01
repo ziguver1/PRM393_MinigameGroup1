@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/audio_service.dart';
 
 class GameButton extends StatefulWidget {
   final String text;
@@ -53,7 +54,10 @@ class _GameButtonState extends State<GameButton> {
       onTapDown: isEnabled ? (_) => setState(() => _isPressed = true) : null,
       onTapUp: isEnabled ? (_) => setState(() => _isPressed = false) : null,
       onTapCancel: isEnabled ? () => setState(() => _isPressed = false) : null,
-      onTap: isEnabled ? widget.onPressed : null,
+      onTap: isEnabled ? () {
+        AudioService().playClick();
+        widget.onPressed?.call();
+      } : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 60),
         margin: EdgeInsets.only(

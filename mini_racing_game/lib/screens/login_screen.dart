@@ -22,7 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter email and password'),
+          content: Text('Vui lòng nhập Email và Mật khẩu!'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Invalid credentials. Please register or try again.'),
+            content: Text('Thông tin đăng nhập sai. Vui lòng thử lại.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -143,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const Text(
-                      'FARMSTEAD RACING FESTIVAL',
+                      'LỄ HỘI ĐUA BÒ BẢY NÚI',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Color(0xFF8D998D),
@@ -176,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text(
-                            'SIGN IN',
+                            'ĐĂNG NHẬP',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 18,
@@ -189,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: emailController,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
-                              labelText: 'Email Address',
+                              labelText: 'Địa chỉ Email',
                               labelStyle: const TextStyle(color: Color(0xFF8E847C)),
                               prefixIcon: const Icon(Icons.email_outlined, color: Color(0xFF8E847C)),
                               enabledBorder: OutlineInputBorder(
@@ -210,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             obscureText: true,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              labelText: 'Mật khẩu',
                               labelStyle: const TextStyle(color: Color(0xFF8E847C)),
                               prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF8E847C)),
                               enabledBorder: OutlineInputBorder(
@@ -227,7 +227,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 24),
                           GameButton(
-                            text: 'ENTER STADIUM',
+                            text: 'VÀO TRƯỜNG ĐUA',
                             onPressed: login,
                             isLoading: isLoading,
                             baseColor: const Color(0xFF4CAF50), // Grass green
@@ -242,11 +242,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                       child: RichText(
                         text: const TextSpan(
-                          text: "Don't have an account? ",
+                          text: "Chưa có tài khoản? ",
                           style: TextStyle(color: Color(0xFF8E847C)),
                           children: [
                             TextSpan(
-                              text: 'Create account',
+                              text: 'Đăng ký ngay',
                               style: TextStyle(
                                 color: Color(0xFFFFC107), // Gold
                                 fontWeight: FontWeight.bold,
